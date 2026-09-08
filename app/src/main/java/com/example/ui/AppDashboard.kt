@@ -36,6 +36,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,6 +84,10 @@ fun AppDashboard(viewModel: AkilliPatiViewModel) {
 
     val duplicateWarningActive by viewModel.duplicateWarningActive.collectAsStateWithLifecycle()
     val potentialDuplicates by viewModel.potentialDuplicates.collectAsStateWithLifecycle()
+
+    val isAuthorityMode by viewModel.isAuthorityMode.collectAsStateWithLifecycle()
+    val isDyslexiaFontEnabled by viewModel.isDyslexiaFontEnabled.collectAsStateWithLifecycle()
+    val currentLanguage by viewModel.currentLanguage.collectAsStateWithLifecycle()
 
     // Location permissions state
     val locationPermissionsState = rememberMultiplePermissionsState(
@@ -141,10 +146,28 @@ fun AppDashboard(viewModel: AkilliPatiViewModel) {
         }
     }
 
-    Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("app_scaffold"),
+    // Determine current typography
+    val currentTypography = if (isDyslexiaFontEnabled) {
+        MaterialTheme.typography.copy(
+            bodyLarge = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Cursive, letterSpacing = 0.5.sp),
+            bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Cursive, letterSpacing = 0.5.sp),
+            bodySmall = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Cursive, letterSpacing = 0.5.sp),
+            titleLarge = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Cursive, letterSpacing = 0.5.sp),
+            titleMedium = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Cursive, letterSpacing = 0.5.sp),
+            titleSmall = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Cursive, letterSpacing = 0.5.sp),
+            labelLarge = MaterialTheme.typography.labelLarge.copy(fontFamily = FontFamily.Cursive, letterSpacing = 0.5.sp),
+            labelMedium = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Cursive, letterSpacing = 0.5.sp),
+            labelSmall = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Cursive, letterSpacing = 0.5.sp)
+        )
+    } else {
+        MaterialTheme.typography
+    }
+
+    MaterialTheme(typography = currentTypography) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("app_scaffold"),
         topBar = {
             TopAppBar(
                 title = {
@@ -294,6 +317,17 @@ fun AppDashboard(viewModel: AkilliPatiViewModel) {
                         selectedTextColor = MaterialTheme.colorScheme.primary
                     )
                 )
+                NavigationBarItem(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
+                    icon = { Icon(Icons.Filled.Settings, "Settings and Authority Mode") },
+                    label = { Text("Ayarlar", fontSize = 12.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        unselectedIconColor = Color.Gray,
+                        selectedTextColor = MaterialTheme.colorScheme.primary
+                    )
+                )
             }
         },
         containerColor = Color(0xFFFAFAF7)
@@ -330,6 +364,7 @@ fun AppDashboard(viewModel: AkilliPatiViewModel) {
                     currentLat = currentLat,
                     currentLng = currentLng,
                     regionName = regionName,
+                    isAuthorityMode = isAuthorityMode,
                     onTriggerVolunteerSupport = { id ->
                         viewModel.supportExistingReport(id) {
                             Toast.makeText(context, "İhbar desteklendi! Öncelik artırıldı.", Toast.LENGTH_LONG).show()
@@ -342,6 +377,7 @@ fun AppDashboard(viewModel: AkilliPatiViewModel) {
                 )
                 2 -> ReportHistoryTab(
                     requests = requests,
+                    isAuthorityMode = isAuthorityMode,
                     onTriggerVolunteerSupport = { id ->
                         viewModel.supportExistingReport(id) {
                             Toast.makeText(context, "İhbar desteklendi! Öncelik artırıldı.", Toast.LENGTH_LONG).show()
@@ -351,6 +387,12 @@ fun AppDashboard(viewModel: AkilliPatiViewModel) {
                         viewModel.updateRequestStatus(id, status)
                         Toast.makeText(context, "Durum Güncellendi: $status", Toast.LENGTH_SHORT).show()
                     }
+                )
+                3 -> SettingsTab(
+                    viewModel = viewModel,
+                    isAuthorityMode = isAuthorityMode,
+                    isDyslexiaFontEnabled = isDyslexiaFontEnabled,
+                    currentLanguage = currentLanguage
                 )
             }
 
@@ -492,6 +534,7 @@ fun AppDashboard(viewModel: AkilliPatiViewModel) {
                 }
             }
         }
+    }
     }
 }
 
@@ -1000,72 +1043,53 @@ fun EmergencyHomeTab(
         }
 
         item {
-            // Central Pulsing Big Urgent Button
+            // Central Urgent Full Width Button
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 24.dp),
+                    .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
                 // Infinite Pulse Animation
                 val infiniteTransition = rememberInfiniteTransition(label = "pulse")
                 val scale by infiniteTransition.animateFloat(
                     initialValue = 1.0f,
-                    targetValue = 1.15f,
+                    targetValue = 1.05f,
                     animationSpec = infiniteRepeatable(
                         animation = tween(1200, easing = FastOutSlowInEasing),
                         repeatMode = RepeatMode.Reverse
                     ),
                     label = "pulse_scale"
                 )
-                val alpha by infiniteTransition.animateFloat(
-                    initialValue = 0.3f,
-                    targetValue = 0.0f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(1200, easing = FastOutSlowInEasing),
-                        repeatMode = RepeatMode.Reverse
-                    ),
-                    label = "pulse_alpha"
-                )
-
-                // Large outer pulse circles for visual rich engagement
-                Box(
-                    modifier = Modifier
-                        .size(190.dp)
-                        .scale(scale)
-                        .background(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = alpha),
-                            shape = CircleShape
-                        )
-                )
-
+                
                 Button(
                     onClick = onStartReport,
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE74C3C)), // Prominent Urgent Red
                     modifier = Modifier
-                        .size(150.dp)
-                        .shadow(12.dp, CircleShape)
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .scale(scale)
+                        .shadow(8.dp, RoundedCornerShape(16.dp))
                         .testTag("emergency_button")
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Pets,
                             contentDescription = "Urgent helper",
                             tint = Color.White,
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(28.dp)
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "ACİL\nYARDIM",
+                            text = "ACİL İHBAR BIRAK",
                             color = Color.White,
-                            fontSize = 16.sp,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 20.sp
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -1426,6 +1450,7 @@ fun SmartMapTab(
     currentLat: Double,
     currentLng: Double,
     regionName: String,
+    isAuthorityMode: Boolean,
     onTriggerVolunteerSupport: (Int) -> Unit,
     onUpdateStatus: (Int, String) -> Unit
 ) {
@@ -1953,6 +1978,7 @@ fun SmartMapTab(
             selectedReqOnMap?.let { req ->
                 HelpRequestMapCard(
                     request = req,
+                    isAuthorityMode = isAuthorityMode,
                     onTriggerVolunteerSupport = { onTriggerVolunteerSupport(req.id) },
                     onUpdateStatus = { status -> onUpdateStatus(req.id, status) },
                     onDismiss = { selectedReqOnMap = null }
@@ -1966,6 +1992,7 @@ fun SmartMapTab(
 @Composable
 fun HelpRequestMapCard(
     request: HelpRequest,
+    isAuthorityMode: Boolean,
     onTriggerVolunteerSupport: () -> Unit,
     onUpdateStatus: (String) -> Unit,
     onDismiss: () -> Unit
@@ -2074,30 +2101,34 @@ fun HelpRequestMapCard(
                 }
 
                 // Simulate status update (acting as Municipal responder)
-                val context = LocalContext.current
-                OutlinedButton(
-                    onClick = {
-                        val nextStatus = when (request.status) {
-                            "Onay Bekliyor" -> "Ekipler Yolda"
-                            "Ekipler Yolda" -> "Müdahale Edildi"
-                            else -> "Onay Bekliyor"
-                        }
-                        onUpdateStatus(nextStatus)
-                    },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-                ) {
-                    Text(
-                        text = when (request.status) {
-                            "Onay Bekliyor" -> "Ekip Sevk Et"
-                            "Ekipler Yolda" -> "Kurtarıldı İşaretle"
-                            else -> "Arşive Taşı"
+                if (isAuthorityMode) {
+                    val context = LocalContext.current
+                    OutlinedButton(
+                        onClick = {
+                            val nextStatus = when (request.status) {
+                                "Onay Bekliyor" -> "Ekipler Sevk Edildi"
+                                "Ekipler Sevk Edildi" -> "Müdahale Ediliyor"
+                                "Müdahale Ediliyor" -> "Tamamlandı"
+                                else -> "Onay Bekliyor"
+                            }
+                            onUpdateStatus(nextStatus)
                         },
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                    ) {
+                        Text(
+                            text = when (request.status) {
+                                "Onay Bekliyor" -> "Ekip Sevk Et"
+                                "Ekipler Sevk Edildi" -> "Müdahale Et"
+                                "Müdahale Ediliyor" -> "Tamamla"
+                                else -> "Arşive Taşı"
+                            },
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
         }
@@ -2108,6 +2139,7 @@ fun HelpRequestMapCard(
 @Composable
 fun ReportHistoryTab(
     requests: List<HelpRequest>,
+    isAuthorityMode: Boolean,
     onTriggerVolunteerSupport: (Int) -> Unit,
     onUpdateStatus: (Int, String) -> Unit
 ) {
@@ -2166,6 +2198,7 @@ fun ReportHistoryTab(
     if (selectedReportForDetails != null) {
         AIDetailDialog(
             request = selectedReportForDetails!!,
+            isAuthorityMode = isAuthorityMode,
             onDismiss = { selectedReportForDetails = null },
             onUpdateStatus = { status ->
                 onUpdateStatus(selectedReportForDetails!!.id, status)
@@ -2334,6 +2367,7 @@ fun StatusBadge(status: String) {
 @Composable
 fun AIDetailDialog(
     request: HelpRequest,
+    isAuthorityMode: Boolean,
     onDismiss: () -> Unit,
     onUpdateStatus: (String) -> Unit
 ) {
@@ -2462,34 +2496,45 @@ fun AIDetailDialog(
 
                 Divider(color = Color(0xFFF1F3F5), thickness = 1.dp)
 
-                // Responders quick change list
-                Text(
-                    text = "Belediye ve Gönüllü Sevk İşlemleri",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.DarkGray
-                )
-                
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { onUpdateStatus("Ekipler Yolda") },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF2980B9)),
-                        shape = RoundedCornerShape(10.dp)
+                // Responders quick change list (Only for Authorities)
+                if (isAuthorityMode) {
+                    Text(
+                        text = "Belediye ve Gönüllü Sevk İşlemleri",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.DarkGray
+                    )
+                    
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Ekipleri Sevk Et", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
+                        OutlinedButton(
+                            onClick = { onUpdateStatus("Ekipler Sevk Edildi") },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF2980B9)),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Ekipleri Sevk Et", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
 
-                    Button(
-                        onClick = { onUpdateStatus("Müdahale Edildi") },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2ECC71)),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text("Müdahale Edildi", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Button(
+                            onClick = { onUpdateStatus("Müdahale Ediliyor") },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE67E22)),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Müdahale Ediliyor", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        
+                        Button(
+                            onClick = { onUpdateStatus("Tamamlandı") },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2ECC71)),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Tamamlandı", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -2962,3 +3007,96 @@ fun calculateDistanceInMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Do
     return r * c
 }
 
+
+// ======================== SETTINGS TAB ========================
+@Composable
+fun SettingsTab(
+    viewModel: AkilliPatiViewModel,
+    isAuthorityMode: Boolean,
+    isDyslexiaFontEnabled: Boolean,
+    currentLanguage: String
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Text("Ayarlar ve Tercihler", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            // Authority Mode (Belediye/Saha Ekipleri)
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Color(0xFFE8ECEF))
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Yetkili Operasyon Modu", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("Belediye ve saha kurtarma ekipleri için müdahale güncelleme yetkisi sağlar.", fontSize = 12.sp, color = Color.Gray)
+                    }
+                    Switch(
+                        checked = isAuthorityMode,
+                        onCheckedChange = { viewModel.toggleAuthorityMode(it) },
+                        colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
+                    )
+                }
+            }
+        }
+        
+        item {
+            // Accessibility: Dyslexia Font
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Color(0xFFE8ECEF))
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Disleksi Dostu Yazı Tipi", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("Arayüz metinlerini disleksi hastalarının daha rahat okuyabileceği formata dönüştürür.", fontSize = 12.sp, color = Color.Gray)
+                    }
+                    Switch(
+                        checked = isDyslexiaFontEnabled,
+                        onCheckedChange = { viewModel.toggleDyslexiaFont(it) },
+                        colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary)
+                    )
+                }
+            }
+        }
+        
+        item {
+            // Language Selection
+            Text("Dil / Language", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val languages = listOf(
+                    "tr" to "Türkçe",
+                    "en" to "English",
+                    "de" to "Deutsch",
+                    "ar" to "العربية"
+                )
+                languages.forEach { (code, name) ->
+                    val selected = currentLanguage == code
+                    FilterChip(
+                        selected = selected,
+                        onClick = { viewModel.setLanguage(code) },
+                        label = { Text(name, fontSize = 12.sp) }
+                    )
+                }
+            }
+        }
+    }
+}

@@ -59,6 +59,28 @@ class AkilliPatiViewModel(application: Application) : AndroidViewModel(applicati
     private val _newIncomingReportEvent = MutableSharedFlow<HelpRequest>(extraBufferCapacity = 1)
     val newIncomingReportEvent: SharedFlow<HelpRequest> = _newIncomingReportEvent.asSharedFlow()
 
+    // Settings States
+    private val _isAuthorityMode = MutableStateFlow(false)
+    val isAuthorityMode: StateFlow<Boolean> = _isAuthorityMode.asStateFlow()
+
+    private val _isDyslexiaFontEnabled = MutableStateFlow(false)
+    val isDyslexiaFontEnabled: StateFlow<Boolean> = _isDyslexiaFontEnabled.asStateFlow()
+
+    private val _currentLanguage = MutableStateFlow("tr") // tr, en, de, ar
+    val currentLanguage: StateFlow<String> = _currentLanguage.asStateFlow()
+
+    fun toggleAuthorityMode(enabled: Boolean) {
+        _isAuthorityMode.value = enabled
+    }
+
+    fun toggleDyslexiaFont(enabled: Boolean) {
+        _isDyslexiaFontEnabled.value = enabled
+    }
+
+    fun setLanguage(lang: String) {
+        _currentLanguage.value = lang
+    }
+
     private val simulatedReporters = listOf(
         Pair("Buse Yılmaz", "Parkta bulduk, patisi incinmiş sanırım basamıyor."),
         Pair("Serkan Turgut", "Sokakta çok halsiz yatıyor, mama yiyemiyor."),
